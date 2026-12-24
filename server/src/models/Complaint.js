@@ -10,8 +10,41 @@ export const PROBLEM_TYPES = [
 
 export const LANGUAGES = ['en', 'ur'];
 
-export const COMPLAINT_STATUSES = ['Pending', 'In Progress', 'Resolved'];
+export const COMPLAINT_STATUSES = ['Pending', 'In Progress', 'Completed'];
 export const OPEN_STATUSES = ['Pending', 'In Progress'];
+
+const statusHistorySchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: COMPLAINT_STATUSES,
+      required: true,
+    },
+    at: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+    teamName: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 80,
+    },
+    note: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 200,
+    },
+    actor: {
+      type: String,
+      enum: ['system', 'admin', 'citizen'],
+      default: 'system',
+    },
+  },
+  { _id: false }
+);
 
 const complaintSchema = new mongoose.Schema(
   {
@@ -81,6 +114,36 @@ const complaintSchema = new mongoose.Schema(
       default: 'Pending',
       required: true,
     },
+    teamName: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 80,
+    },
+    inProgressAt: {
+      type: Date,
+      default: null,
+    },
+    completedAt: {
+      type: Date,
+      default: null,
+    },
+    reopenedAt: {
+      type: Date,
+      default: null,
+    },
+    citizenConfirmedSolved: {
+      type: Boolean,
+      default: null,
+    },
+    citizenFeedbackAt: {
+      type: Date,
+      default: null,
+    },
+    statusHistory: {
+      type: [statusHistorySchema],
+      default: [],
+    },
   },
   { timestamps: true }
 );
@@ -96,5 +159,8 @@ complaintSchema.index(
     },
   }
 );
+
+complaintSchema.index({ createdAt: -1 });
+complaintSchema.index({ areaId: 1, streetNumber: 1, status: 1 });
 
 export const Complaint = mongoose.model('Complaint', complaintSchema);

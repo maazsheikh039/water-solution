@@ -10,8 +10,11 @@ import mongoose from 'mongoose';
 import { connectDB } from './config/db.js';
 import { Area } from './models/Area.js';
 import { Complaint } from './models/Complaint.js';
+import { WaterReport } from './models/WaterReport.js';
 import areasRouter from './routes/areas.js';
 import complaintsRouter from './routes/complaints.js';
+import streetsRouter from './routes/streets.js';
+import adminRouter from './routes/admin.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -35,6 +38,8 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/areas', areasRouter);
 app.use('/api/complaints', complaintsRouter);
+app.use('/api/streets', streetsRouter);
+app.use('/api/admin', adminRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ code: 'NOT_FOUND', error: 'Endpoint not found.' });
@@ -53,7 +58,7 @@ app.use((err, _req, res, _next) => {
 
 async function start() {
   await connectDB(process.env.MONGODB_URI);
-  await Promise.all([Area.init(), Complaint.init()]);
+  await Promise.all([Area.init(), Complaint.init(), WaterReport.init()]);
   app.listen(PORT, () => {
     console.log(`Paani Alert API listening on http://localhost:${PORT}`);
   });

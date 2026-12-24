@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #0369a1;
+  --color-primary-dark: #075985;
+  --color-primary-soft: #e0f2fe;
+  --color-surface: #ffffff;
+  --color-background: #f0f9ff;
+  --color-ink: #0f172a;
+  --color-ink-muted: #334155;
+  --color-border: #bae6fd;
+
+  /* Status colors ONLY */
+  --color-status-pending-bg: #fef3c7;
+  --color-status-pending-text: #92400e;
+  --color-status-pending-border: #f59e0b;
+
+  --color-status-success-bg: #dcfce7;
+  --color-status-success-text: #166534;
+  --color-status-success-border: #16a34a;
+
+  --color-status-error-bg: #fee2e2;
+  --color-status-error-text: #991b1b;
+  --color-status-error-border: #dc2626;
+
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-urdu: "Noto Sans Arabic", "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 18px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-urdu);
+    line-height: 1.7;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-size: 18px;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.tap-target {
+  min-height: 56px;
+}
+
+.font-num {
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}

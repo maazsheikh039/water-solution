@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Header } from './components/Header.jsx';
 import { Footer } from './components/Footer.jsx';
-import { PlaceholderView } from './components/PlaceholderView.jsx';
 import { HomeScreen } from './screens/HomeScreen.jsx';
 import { LanguageScreen } from './screens/LanguageScreen.jsx';
 import { ProblemScreen } from './screens/ProblemScreen.jsx';
@@ -9,9 +8,19 @@ import { AddressScreen } from './screens/AddressScreen.jsx';
 import { DetailsScreen } from './screens/DetailsScreen.jsx';
 import { ConfirmScreen } from './screens/ConfirmScreen.jsx';
 import { SuccessScreen } from './screens/SuccessScreen.jsx';
+import { CheckComplaintScreen } from './screens/CheckComplaintScreen.jsx';
+import { StreetStatusScreen } from './screens/StreetStatusScreen.jsx';
+import { AdminLoginScreen } from './screens/AdminLoginScreen.jsx';
+import { AdminDashboardScreen } from './screens/AdminDashboardScreen.jsx';
 import { STRINGS, getProblemLabel } from './i18n/strings.js';
-import { fetchAreas, submitComplaint } from './utils/api.js';
+import {
+  checkAdminSession,
+  fetchAreas,
+  submitComplaint,
+} from './utils/api.js';
 import { speakText, stopSpeaking } from './utils/speech.js';
+
+const ADMIN_TOKEN_KEY = 'paani_alert_admin_token';
 
 const EMPTY_FORM = {
   problemType: '',
@@ -24,7 +33,7 @@ const EMPTY_FORM = {
 
 export default function App() {
   const [lang, setLang] = useState('en');
-  // view: 'home' | 'wizard' | 'check' | 'admin'
+  // view: 'home' | 'wizard' | 'check' | 'streets' | 'admin'
   const [view, setView] = useState('home');
   // step: 1..6 (language, problem, address, details, confirm, success)
   const [step, setStep] = useState(1);
@@ -38,6 +47,14 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [createdComplaint, setCreatedComplaint] = useState(null);
+
+  const [adminToken, setAdminToken] = useState(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
 
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechNotice, setSpeechNotice] = useState('');
@@ -55,6 +72,25 @@ export default function App() {
     setIsSpeaking(false);
     setSpeechNotice('');
   }, [view, step, lang]);
+
+  // Verify saved admin token when opening admin view
+  useEffect(() => {
+    if (view !== 'admin' || !adminToken) return;
+    let active = true;
+    checkAdminSession(adminToken).then((valid) => {
+      if (active && !valid) {
+        setAdminToken('');
+        try {
+          sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        } catch {
+          // ignore
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [view, adminToken]);
 
   const loadAreas = useCallback(async () => {
     setAreasLoading(true);
@@ -84,7 +120,8 @@ export default function App() {
   const getCurrentSpeechText = () => {
     if (view === 'home') return t.speech.home;
     if (view === 'check') return t.speech.check;
-    if (view === 'admin') return t.speech.admin;
+    if (view === 'streets') return t.speech.streets;
+    if (view === 'admin') return adminToken ? t.adminDashboardTitle : t.speech.admin;
 
     if (step === 1) return t.speech.language;
     if (step === 2) return t.speech.problem;
@@ -150,6 +187,24 @@ export default function App() {
     setView('wizard');
   };
 
+  const handleAdminLoginSuccess = (token) => {
+    setAdminToken(token);
+    try {
+      sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleAdminLogout = useCallback(() => {
+    setAdminToken('');
+    try {
+      sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const updateForm = (patch) => {
     setStepError('');
     setSubmitError(null);
@@ -212,6 +267,9 @@ export default function App() {
     }
   };
 
+  const mainWidthClass =
+    view === 'admin' && adminToken ? 'max-w-3xl' : 'max-w-md';
+
   return (
     <div className="min-h-dvh flex flex-col bg-[#F0F9FF] text-[#0F172A]">
       <Header
@@ -223,7 +281,9 @@ export default function App() {
         onGoHome={resetToHome}
       />
 
-      <main className="flex-1 flex flex-col w-full max-w-md mx-auto px-4 py-3">
+      <main
+        className={`flex-1 flex flex-col w-full ${mainWidthClass} mx-auto px-4 py-3`}
+      >
         {speechNotice ? (
           <div
             role="status"
@@ -238,26 +298,43 @@ export default function App() {
             t={t}
             onReport={startNewReport}
             onCheck={() => setView('check')}
+            onStreets={() => setView('streets')}
           />
         ) : null}
 
         {view === 'check' ? (
-          <PlaceholderView
-            title={t.checkPlaceholderTitle}
-            body={t.checkPlaceholderBody}
-            backLabel={t.back}
-            onBack={resetToHome}
+          <CheckComplaintScreen
+            t={t}
+            lang={lang}
             isRtl={isRtl}
+            onBack={resetToHome}
           />
         ) : null}
 
-        {view === 'admin' ? (
-          <PlaceholderView
-            title={t.adminPlaceholderTitle}
-            body={t.adminPlaceholderBody}
-            backLabel={t.back}
-            onBack={resetToHome}
+        {view === 'streets' ? (
+          <StreetStatusScreen
+            t={t}
+            lang={lang}
             isRtl={isRtl}
+            onBack={resetToHome}
+          />
+        ) : null}
+
+        {view === 'admin' && !adminToken ? (
+          <AdminLoginScreen
+            t={t}
+            isRtl={isRtl}
+            onLoginSuccess={handleAdminLoginSuccess}
+            onBack={resetToHome}
+          />
+        ) : null}
+
+        {view === 'admin' && adminToken ? (
+          <AdminDashboardScreen
+            t={t}
+            lang={lang}
+            token={adminToken}
+            onLogout={handleAdminLogout}
           />
         ) : null}
 

@@ -8,6 +8,7 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 import { connectDB } from './config/db.js';
 import { Area } from './models/Area.js';
 import { Complaint } from './models/Complaint.js';
+import { WaterReport } from './models/WaterReport.js';
 
 const DEMO_AREA = {
   slug: 'gulshan-block-4',
@@ -29,8 +30,8 @@ async function seed() {
     { upsert: true, new: true, runValidators: true }
   );
 
-  // Ensure Complaint indexes (including the partial unique index) are created.
-  await Complaint.init();
+  // Ensure indexes (including the partial unique index and WaterReport unique addressKey) are created.
+  await Promise.all([Complaint.init(), WaterReport.init()]);
 
   console.log(
     `Seeded area "${area.nameEn}" with ${area.streets.length} streets (id: ${area._id})`
